@@ -15,6 +15,7 @@ const { captureStreams } = require('./streams');
 const { setupDownloads, SCHEME: MEDIA_SCHEME } = require('./downloads');
 const { createResolver } = require('./resolver');
 const { setupOdm } = require('./odm');
+const { createSettings } = require('./settings');
 const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
@@ -67,6 +68,11 @@ let downloads = null;
 let autoplayUntil = 0;
 // Set once the person has agreed to quit with downloads still running.
 let quitWithDownloads = false;
+// Design and accent colour (settings.js); set in start().
+let settings = null;
+
+// Window chrome behind each design (the page draws over it once loaded).
+const WINDOW_BACKGROUND = { classic: '#0a0a0a', metro: '#000000' };
 
 // Downloaded films play from lwedflix-media:// (electron/downloads.js).
 // Privileged, or <video> couldn't stream or seek it; registered before the
@@ -148,6 +154,7 @@ async function start() {
   if (app.isPackaged) app.setAsDefaultProtocolClient(PROTOCOL);
   Menu.setApplicationMenu(buildMenu());
   lockDownSession();
+  settings = createSettings({ dir: app.getPath('userData'), log: (line) => console.warn(line) });
 
   const serverReady = launchServer();
   // Handled before a window exists, so the intro can never ask too early.
@@ -157,6 +164,16 @@ async function start() {
   });
   ipcMain.on('intro:finished', (event) => {
     if (isIntroFrame(event.senderFrame)) serverReady.then(showApp, () => {});
+  });
+  // The page saved a new design or accent (src/lib/appearanceDom.ts). Kept
+  // for the next launch's intro; the title bar follows straight away.
+  ipcMain.on('appearance:save', (event, appearance) => {
+    if (!isFromAppPage(event) || !settings.setAppearance(appearance)) return;
+    if (!isMac && mainWindow) {
+      const color = WINDOW_BACKGROUND[settings.getAppearance().theme];
+      mainWindow.setBackgroundColor(color);
+      mainWindow.setTitleBarOverlay({ color, symbolColor: '#d4d4d4', height: 56 });
+    }
   });
   ipcMain.on('open-external', (event, url) => {
     if (!isFromAppPage(event)) return;
@@ -264,6 +281,8 @@ async function start() {
 
 function createWindow() {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+  const appearance = settings.getAppearance();
+  const background = WINDOW_BACKGROUND[appearance?.theme ?? 'classic'];
   mainWindow = new BrowserWindow({
     width: Math.min(1440, Math.round(width * 0.9)),
     height: Math.min(900, Math.round(height * 0.9)),
@@ -271,7 +290,7 @@ function createWindow() {
     minHeight: 600,
     show: false,
     title: 'Lwedflix',
-    backgroundColor: '#0a0a0a',
+    backgroundColor: background,
     autoHideMenuBar: true,
     // The app draws its own title bar (src/components/app): macOS keeps its
     // traffic lights, inset into the sidebar's top strip; Windows keeps
@@ -279,7 +298,7 @@ function createWindow() {
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
     ...(isMac
       ? { trafficLightPosition: { x: 18, y: 20 } }
-      : { titleBarOverlay: { color: '#0a0a0a', symbolColor: '#d4d4d4', height: 56 } }),
+      : { titleBarOverlay: { color: background, symbolColor: '#d4d4d4', height: 56 } }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -289,6 +308,10 @@ function createWindow() {
       // subframes too — that's how the player bridge reaches the video.
       nodeIntegrationInSubFrames: true,
       spellcheck: false,
+      // The saved design, for the page's first paint (preload.js hands it
+      // over as window.lwedflixAppearance.initial). Absent on first run,
+      // which is how the page knows to ask.
+      additionalArguments: appearance ? [`--lwedflix-appearance=${JSON.stringify(appearance)}`] : [],
     },
   });
 
@@ -333,7 +356,10 @@ function createWindow() {
     }
   });
 
-  mainWindow.loadFile(path.join(__dirname, 'intro', 'intro.html'));
+  // Each design has its own intro; Metro's is drawn in the accent colour.
+  mainWindow.loadFile(path.join(__dirname, 'intro', appearance?.theme === 'metro' ? 'metro.html' : 'intro.html'), {
+    query: { accent: appearance?.accent ?? '#ff9900' },
+  });
 }
 
 let rendererLog = null;

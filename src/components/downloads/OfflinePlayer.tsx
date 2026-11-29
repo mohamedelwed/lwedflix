@@ -141,7 +141,7 @@ export default function OfflinePlayer({ id }: { id: string }) {
     if (next) router.push(`/downloads/watch/${next.id}`);
   }, [next, router]);
 
-  const frame = 'fixed bottom-0 left-[232px] right-0 top-14 bg-black';
+  const frame = 'app-stage fixed bottom-0 left-[232px] right-0 top-14 bg-black';
 
   if (!available || (loaded && !item)) {
     return (

@@ -3,7 +3,10 @@
 :root {
   --background: #0a0a0a;
   --foreground: #ffffff;
-  --accent: #ff9900; /* Signature Orange */
+  --accent: #ff9900; /* Signature Orange; Settings can change it (src/lib/appearanceDom.ts) */
+  --accent-light: #ffc24d;
+  --accent-deep: #ff6200;
+  --accent-ink: #ffffff; /* text on an accent fill: black on light accents */
   --muted: #a1a1aa;
   --card: #141414;
   --border: #262626;
@@ -58,6 +61,344 @@ body {
 .card-hover:hover {
   transform: translateY(-8px) scale(1.02);
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.4);
+}
+
+/* Text on accent fills follows the accent: white on the original orange,
+   black on light accents where white would vanish. */
+.bg-accent.text-white {
+  color: var(--accent-ink);
+}
+
+/* Parts each design has its own of (the app's frame, the home page): both
+   are rendered, and the design in use shows its own. */
+.metro-only {
+  display: none;
+}
+[data-theme="metro"] .metro-only {
+  display: block;
+}
+[data-theme="metro"] .classic-only {
+  display: none !important;
+}
+
+/* Whichever logo fits the design (src/components/LwedflixLogo.tsx). */
+.logo-metro {
+  display: none;
+}
+[data-theme="metro"] .logo-classic {
+  display: none;
+}
+[data-theme="metro"] .logo-metro {
+  display: block;
+}
+
+/* A game controller is in use (src/components/GamepadNavigation.tsx):
+   focus is the pointer, so it has to be seen from the sofa. */
+html.gamepad-active :focus {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: 3px !important;
+}
+html.gamepad-active {
+  cursor: none;
+}
+
+/* Animations off (the button next to search, src/lib/motionPreference.ts):
+   everything lands at its end state at once, in both designs. */
+html.motion-off *,
+html.motion-off *::before,
+html.motion-off *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---- The Metro design ---------------------------------------------------
+   Chosen on first launch or in Settings (src/lib/appearance.ts). Flat black
+   and white, one accent, square tiles, light lowercase headings, Inter
+   Tight and Doto's dot matrix, and pages that swing in on a turnstile
+   hinge. Done here, over the same markup, so every page and feature works
+   the same in both designs. */
+[data-theme="metro"] {
+  --background: #000000;
+  --card: #111111;
+  --border: #222222;
+  --muted: #8a8a8a;
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  /* Tailwind's rounded-* and shadow-* read these: square, flat tiles.
+     rounded-full (avatars, dots) is left alone. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+}
+[data-theme="metro"] body {
+  background-color: #000;
+  background-image: radial-gradient(#141414 1px, transparent 1.3px);
+  background-size: 12px 12px;
+  background-attachment: fixed;
+  font-family: var(--font-sans);
+}
+[data-theme="metro"] [class*="rounded-["],
+[data-theme="metro"] :is(a, button).rounded-full:not(:has(img)) {
+  border-radius: 0;
+}
+[data-theme="metro"] [class*="shadow"] {
+  --tw-shadow: 0 0 #0000;
+}
+[data-theme="metro"] [class*="drop-shadow"] {
+  filter: none;
+}
+[data-theme="metro"] .glass,
+[data-theme="metro"] [class*="backdrop-blur"] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme="metro"] .glass {
+  background: #000;
+  border-bottom-color: #1c1c1c;
+}
+
+/* Type: big, light, lowercase headings; dot-matrix numbers. */
+[data-theme="metro"] h1,
+[data-theme="metro"] h2 {
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  text-transform: lowercase;
+}
+[data-theme="metro"] .font-mono,
+[data-theme="metro"] .tabular-nums {
+  font-family: var(--font-doto), ui-monospace, monospace;
+  font-weight: 800;
+}
+
+/* The frame: the pivot header (src/components/metro/MetroHeader.tsx) sits
+   above the page instead of a sidebar beside it, so pages lose the room
+   they keep for the sidebar and the floating toolbar. */
+[data-theme="metro"] .app-main {
+  padding-left: 0;
+}
+[data-theme="metro"] .offline-banner {
+  left: 0;
+  top: 0;
+}
+[data-theme="metro"] .page-turn > :is(.pt-20, .pt-24, .pt-28, .pt-32),
+[data-theme="metro"] .page-turn > * > :is(.pt-20, .pt-24, .pt-28, .pt-32) {
+  padding-top: 2rem;
+}
+@keyframes lwf-pivot-in {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.metro-pivot {
+  animation: lwf-pivot-in 0.75s cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
+}
+
+/* Live tiles (src/components/metro/MetroHome.tsx): they turn in one after
+   another, and the featured tile flips to its next title. */
+[data-theme="metro"] .metro-tile {
+  transform-origin: 0 50%;
+  animation: lwf-turnstile-tile 0.8s cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
+}
+[data-theme="metro"] .metro-tile:nth-child(2) { animation-delay: 0.1s; }
+[data-theme="metro"] .metro-tile:nth-child(3) { animation-delay: 0.2s; }
+[data-theme="metro"] .metro-tile:nth-child(4) { animation-delay: 0.3s; }
+[data-theme="metro"] .metro-tile:nth-child(5) { animation-delay: 0.4s; }
+@keyframes lwf-live-flip {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateX(-70deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.metro-live-flip {
+  transform-origin: 50% 100%;
+  animation: lwf-live-flip 0.8s cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
+  isolation: isolate;
+}
+
+/* Tiles: no lift or glow on hover; a slight tilt toward the press. */
+[data-theme="metro"] .card-hover:hover {
+  transform: none;
+  box-shadow: none;
+  outline: 1px solid #fff;
+  outline-offset: 0;
+}
+[data-theme="metro"] .card-hover:active,
+[data-theme="metro"] button:active,
+[data-theme="metro"] a:active {
+  transform: perspective(600px) rotateX(3deg) scale(0.97);
+  transition: transform 80ms ease-out;
+}
+
+/* Turnstile: each page swings in on its left edge, its tiles a beat apart.
+   Only before they land (fill: backwards), so nothing keeps a transform. */
+@keyframes lwf-turnstile {
+  from {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(-28deg) translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lwf-turnstile-tile {
+  from {
+    opacity: 0;
+    transform: perspective(700px) rotateY(-80deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-theme="metro"] .page-turn {
+  transform-origin: 0 30%;
+  animation: lwf-turnstile 0.85s cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
+}
+/* Full-window pages only fade: a transform would pull their fixed frame
+   along with the page mid-swing. */
+[data-theme="metro"] .page-turn:has(.app-stage) {
+  animation-name: lwf-fade-in;
+}
+@keyframes lwf-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Page titles and section headings arrive a beat after the page, from the
+   right, like Metro's page titles. */
+@keyframes lwf-title-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-theme="metro"] .page-turn :is(h1, h2) {
+  animation: lwf-title-in 0.8s 0.15s cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
+}
+/* The pivot names the page, so pages don't repeat their own title and
+   badge under it; title pages swap Classic's backdrop for their Metro head
+   (src/components/metro/MetroTitleHead.tsx). */
+[data-theme="metro"] :is(.page-title, .page-icon, .title-backdrop) {
+  display: none;
+}
+[data-theme="metro"] .title-body {
+  margin-top: 0;
+}
+/* The Movie Map and the offline player fill the window under the header. */
+[data-theme="metro"] .app-stage {
+  left: 0;
+  top: var(--metro-header-h, 220px);
+}
+[data-theme="metro"] .card-hover {
+  transform-origin: 0 50%;
+  animation: lwf-turnstile-tile 0.8s cubic-bezier(0.1, 0.9, 0.2, 1) backwards;
+}
+[data-theme="metro"] .card-hover:nth-child(2) { animation-delay: 0.07s; }
+[data-theme="metro"] .card-hover:nth-child(3) { animation-delay: 0.14s; }
+[data-theme="metro"] .card-hover:nth-child(4) { animation-delay: 0.21s; }
+[data-theme="metro"] .card-hover:nth-child(5) { animation-delay: 0.28s; }
+[data-theme="metro"] .card-hover:nth-child(6) { animation-delay: 0.35s; }
+[data-theme="metro"] .card-hover:nth-child(n + 7) { animation-delay: 0.42s; }
+
+/* Movie cards as live tiles (src/components/MovieCard.tsx): each turns
+   over on its own beat to show the title, year, rating and synopsis, holds,
+   and turns back; hover or focus turns it over. Classic never shows it. */
+.live-back {
+  display: none;
+}
+/* 14 s: the poster for about 9, the facts for about 3. Each card starts
+   at its own point in the cycle (a negative delay), so some are always
+   turning. */
+@keyframes lwf-live-cycle {
+  0%,
+  62% {
+    transform: perspective(900px) rotateX(0deg);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  67%,
+  88% {
+    transform: perspective(900px) rotateX(180deg);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  93%,
+  100% {
+    transform: perspective(900px) rotateX(360deg);
+  }
+}
+/* The front is the bare poster: the facts are on the back. */
+[data-theme="metro"] :is(.live-caption, .live-shade) {
+  display: none;
+}
+[data-theme="metro"] .live-flipper {
+  transform-style: preserve-3d;
+  animation: lwf-live-cycle 14s var(--live-delay, -4s) infinite;
+}
+[data-theme="metro"] .live-front,
+[data-theme="metro"] .live-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+[data-theme="metro"] .live-back {
+  display: flex;
+  transform: rotateX(180deg);
+}
+/* Tiles too narrow for a synopsis keep the title and rating. */
+[data-theme="metro"] .live-tile {
+  container-type: inline-size;
+}
+@container (max-width: 150px) {
+  .live-overview {
+    display: none !important;
+  }
+}
+[data-theme="metro"] .group:hover .live-flipper,
+[data-theme="metro"] .group:focus-within .live-flipper {
+  animation: none;
+  transform: perspective(900px) rotateX(180deg);
+  transition: transform 0.7s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+
+[data-theme="metro"] ::-webkit-scrollbar-thumb {
+  border-radius: 0;
+  background: #2a2a2a;
+}
+[data-theme="metro"] ::selection {
+  background: var(--accent);
+  color: #000;
+}
+html.gamepad-active[data-theme="metro"] :focus {
+  outline-color: #fff !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="metro"] .page-turn,
+  [data-theme="metro"] .page-turn :is(h1, h2),
+  [data-theme="metro"] .card-hover,
+  [data-theme="metro"] .metro-tile,
+  .metro-live-flip,
+  .metro-pivot,
+  [data-theme="metro"] .live-flipper {
+    animation: none;
+  }
 }
 
 /* Used by horizontally-scrolling strips (franchise rows, the server

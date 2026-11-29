@@ -160,6 +160,34 @@ and committed:
 `.cache/movie-map/ids.json` (the list of films that qualify) and run it
 again: films already downloaded are kept.
 
+**Two designs.** Classic (the original) and Metro (flat black tiles,
+Inter Tight and Doto's dot matrix, turnstile motion), each with an accent
+colour that defaults to the original orange:
+
+- `src/lib/appearance.ts` holds the rules (themes, swatches, which accents
+  read on black), shared with the phone app. `src/lib/appearanceDom.ts`
+  keeps the choice in localStorage and puts it on `<html>` as
+  `data-theme` and `--accent`; a `<head>` script in `app/layout.tsx` does it
+  before the first paint.
+- Metro is a stylesheet over the same markup (`globals.css`,
+  `[data-theme="metro"]`): Tailwind's radius and shadow variables go to
+  zero, headings go light and lowercase, pages swing in. Every page and
+  feature is the same in both.
+- The first launch asks (`components/appearance/FirstRunAppearance.tsx`);
+  Settings (`/settings`, and the profile's settings panel) changes it.
+- The desktop shell keeps a copy (`electron/settings.js`) so the launch
+  intro matches: `electron/intro/intro.html` for Classic,
+  `electron/intro/metro.html` for Metro. The Windows installer asks too
+  (`build/installer.nsh`) and leaves the answer for the first start.
+- The phone app reads the same choice at start-up (`mobile/lib/appearance.ts`)
+  and reloads to switch; it has its own intros (`mobile/components/BootIntro.tsx`).
+
+**Game controllers** (`components/GamepadNavigation.tsx`, input logic in
+`lib/gamepad.ts`): the D-pad or left stick moves focus to the nearest
+thing that way (`lib/spatialNavigation.ts`, shared with the TV app), A
+presses, B goes back, LB/RB switch section, Y searches, Start plays or
+pauses, LT/RT seek, the right stick scrolls. Settings lists the buttons.
+
 ## Setup
 
 Requires Node 22.18+ (24 recommended; the tests run TypeScript directly).

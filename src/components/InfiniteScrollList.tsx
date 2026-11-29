@@ -74,6 +74,7 @@ const InfiniteScrollList = ({ initialItems, type, filters }: { initialItems: any
               title={item.title || item.name}
               posterPath={item.poster_path}
               rating={item.vote_average}
+              overview={item.overview}
               date={item.release_date || item.first_air_date || ''}
               type={item.title ? 'movie' : 'tv'}
             />

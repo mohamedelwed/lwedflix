@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lwedflix</title>
+<!--
+  Launch intro for the Metro design (intro.html is Classic's; main.js picks
+  one from the saved appearance). Plays while the local server boots, then
+  hands over through the same preload bridge (window.lwedflix). Opened
+  directly in a browser there's no bridge, so it loops as a preview.
+
+  Sequence: a dim dot grid fades up; the mark's L lights dot by dot, top to
+  bottom then along the base; its accent dot switches on with a pulse; the
+  wordmark scans in column by column, dot-matrix style. It holds (with a
+  three-dot loader if the app is slow) until the app is ready, then the
+  whole screen swings away on a turnstile hinge at its left edge.
+
+  The accent arrives as ?accent=%23rrggbb (main.js).
+-->
+<style>
+  :root { --bg: #000; --off: #1a1a1a; --on: #fff; --accent: #ff9900; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    overflow: hidden;
+    cursor: default;
+    user-select: none;
+  }
+  body { perspective: 1400px; }
+  .grid {
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(#141414 1.2px, transparent 1.5px);
+    background-size: 14px 14px;
+    opacity: 0;
+  }
+  .stage {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    transform-origin: 0 50%;
+  }
+  .lockup { display: flex; flex-direction: column; align-items: flex-start; gap: 4vh; }
+  svg.matrix { display: block; width: min(64vw, 820px); height: auto; overflow: visible; }
+  svg.matrix circle { fill: var(--off); }
+  svg.matrix circle.lit { fill: var(--on); opacity: 0; }
+  svg.matrix circle.signal { fill: var(--accent); opacity: 0; }
+  .loader { display: flex; gap: 10px; opacity: 0; transition: opacity 0.5s ease; margin-left: 0.4%; }
+  .loader.visible { opacity: 1; }
+  .loader span {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: blink 1.2s steps(1, end) infinite;
+  }
+  .loader span:nth-child(2) { animation-delay: 0.2s; }
+  .loader span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <main class="stage">
+    <div class="lockup" role="img" aria-label="Lwedflix">
+      <svg class="matrix" aria-hidden="true"></svg>
+      <div class="loader"><span></span><span></span><span></span></div>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const accent = /^#[0-9a-f]{6}$/i.test(new URLSearchParams(location.search).get('accent') || '')
+    ? new URLSearchParams(location.search).get('accent')
+    : '#ff9900';
+  document.documentElement.style.setProperty('--accent', accent);
+
+  // 5×7 dot-matrix letters. '#' lit, '.' off (drawn dim, as on a real matrix).
+  const MARK = ['#...*', '#....', '#....', '#....', '#....', '#....', '#####']; // * = the accent dot
+  const LETTERS = {
+    l: ['.##..', '..#..', '..#..', '..#..', '..#..', '..#..', '.###.'],
+    w: ['.....', '.....', '#...#', '#...#', '#.#.#', '#.#.#', '.#.#.'],
+    e: ['.....', '.....', '.###.', '#...#', '#####', '#....', '.###.'],
+    d: ['....#', '....#', '.####', '#...#', '#...#', '#...#', '.####'],
+    f: ['..##.', '.#..#', '.#...', '###..', '.#...', '.#...', '.#...'],
+    i: ['..#..', '.....', '.##..', '..#..', '..#..', '..#..', '.###.'],
+    x: ['.....', '.....', '#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
+  };
+  const WORD = 'lwedflix';
+  const PITCH = 10; // dot spacing, in SVG units
+  const R = 3.6;
+  const MARK_GAP = 3; // empty columns between the mark and the word
+  const LETTER_GAP = 1;
+
+  const svg = document.querySelector('svg.matrix');
+  const NS = 'http://www.w3.org/2000/svg';
+  const dot = (col, row, cls) => {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', col * PITCH + PITCH / 2);
+    c.setAttribute('cy', row * PITCH + PITCH / 2);
+    c.setAttribute('r', R);
+    if (cls) c.setAttribute('class', cls);
+    svg.appendChild(c);
+    return c;
+  };
+
+  // Every position gets a dim dot; lit ones get a second dot on top.
+  const markDots = [];
+  let signal = null;
+  MARK.forEach((line, row) => [...line].forEach((ch, col) => {
+    dot(col, row);
+    if (ch === '#') markDots.push({ col, row, el: dot(col, row, 'lit') });
+    if (ch === '*') signal = dot(col, row, 'signal');
+  }));
+  // The L lights down its stem, then along its base.
+  markDots.sort((a, b) => (a.col === 0 && b.col === 0 ? a.row - b.row : a.col - b.col || a.row - b.row));
+
+  const columns = []; // the word's lit dots, grouped by column for the scan
+  let x = MARK[0].length + MARK_GAP;
+  for (const letter of WORD) {
+    const glyph = LETTERS[letter];
+    for (let col = 0; col < 5; col++) {
+      const lit = [];
+      for (let row = 0; row < 7; row++) {
+        dot(x + col, row);
+        if (glyph[row][col] === '#') lit.push(dot(x + col, row, 'lit'));
+      }
+      columns.push(lit);
+    }
+    x += 5 + LETTER_GAP;
+  }
+  const width = (x - LETTER_GAP) * PITCH;
+  svg.setAttribute('viewBox', `0 0 ${width} ${7 * PITCH}`);
+
+  const bridge = window.lwedflix;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const play = (el, keyframes, options) => el.animate(keyframes, { fill: 'both', ...options });
+  const easeOut = 'cubic-bezier(0.1, 0.9, 0.2, 1)';
+
+  function reveal() {
+    const grid = document.querySelector('.grid');
+    if (reducedMotion) {
+      return [
+        play(grid, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 }),
+        ...[...svg.querySelectorAll('.lit, .signal')].map((el) => play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 })),
+      ];
+    }
+    const animations = [play(grid, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' })];
+    const on = (el, delay) =>
+      animations.push(play(el, [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.55, offset: 0.6 }, { opacity: 1 }], { duration: 160, delay }));
+    markDots.forEach((d, i) => on(d.el, 250 + i * 45));
+    const signalAt = 250 + markDots.length * 45 + 120;
+    animations.push(
+      play(signal, [
+        { opacity: 0, transform: 'scale(1)' },
+        { opacity: 1, transform: 'scale(1.6)', offset: 0.35 },
+        { opacity: 1, transform: 'scale(1)' },
+      ], { duration: 520, delay: signalAt, easing: easeOut }),
+    );
+    signal.style.transformOrigin = `${signal.getAttribute('cx')}px ${signal.getAttribute('cy')}px`;
+    signal.style.transformBox = 'view-box';
+    const scanAt = signalAt + 260;
+    columns.forEach((lit, i) => lit.forEach((el) => on(el, scanAt + i * 18)));
+    return animations;
+  }
+
+  let loaderTimer = 0;
+  const loader = document.querySelector('.loader');
+  function hold() {
+    loaderTimer = setTimeout(() => loader.classList.add('visible'), 900);
+  }
+
+  async function exit() {
+    clearTimeout(loaderTimer);
+    loader.classList.remove('visible');
+    if (reducedMotion) {
+      await play(document.body, [{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).finished;
+      return;
+    }
+    // Turnstile: swings away on its left edge, as Metro pages do.
+    const swing = play(document.querySelector('.stage'), [
+      { transform: 'rotateY(0deg)', opacity: 1 },
+      { transform: 'rotateY(80deg)', opacity: 0 },
+    ], { duration: 420, easing: 'cubic-bezier(0.7, 0, 0.84, 0)' });
+    const grid = play(document.querySelector('.grid'), [{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 120 });
+    await Promise.all([swing.finished, grid.finished]);
+  }
+
+  const appReady = bridge ? bridge.whenAppReady() : new Promise((resolve) => setTimeout(resolve, 400));
+  const animations = reveal();
+  const revealed = Promise.all(animations.map((a) => a.finished));
+  const skip = () => animations.forEach((a) => a.finish());
+  addEventListener('pointerdown', skip);
+  addEventListener('keydown', skip);
+
+  revealed
+    .then(() => {
+      hold();
+      return appReady;
+    })
+    .then(exit)
+    .then(() => {
+      if (bridge) bridge.introFinished();
+      else setTimeout(() => location.reload(), 900);
+    });
+})();
+</script>
+</body>
+</html>

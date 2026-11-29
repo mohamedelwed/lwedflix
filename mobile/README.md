@@ -47,6 +47,13 @@ sharing as much as it can with the desktop app instead of copying it:
   files download as they are. Season downloads find each episode's stream
   in an off-screen player (`EpisodeResolver.tsx`) when its turn comes, as
   `electron/resolver.js` does.
+- **Designs**: Classic or Metro, and an accent colour
+  (`lib/appearance.ts`, rules shared from `../src/lib/appearance.ts`). Asked
+  on first launch, changed in You → Appearance (or from the sign-in screen).
+  Styles are built when screens load, so the choice is read synchronously
+  at start-up (`expo-sqlite/kv-store`) and a change reloads the app
+  (`reloadAppAsync`). Each design has its own launch animation
+  (`components/BootIntro.tsx`).
 - **The Movie Map** draws its 35,000 films on a canvas in a WebView
   (`map/canvasPage.ts`); search and the film panel are native.
 
@@ -80,8 +87,8 @@ Expo Go can't run it (it needs native modules); use the dev build above.
 CI does it: **Actions → Mobile** runs on every change to the app and keeps the
 APK (`Lwedflix-Android-<version>.apk`) and an unsigned iPhone build
 (`Lwedflix-iOS-<version>.ipa`) as artifacts. **Actions → Release** runs it too
-and attaches both to the release, next to the desktop installers and the TV
-APK; the download page offers them. Locally:
+and attaches both to the release, next to the desktop installers; the
+download page offers them. Locally:
 
 ```sh
 npx expo prebuild -p android

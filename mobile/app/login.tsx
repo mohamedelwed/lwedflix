@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { supabase } from '@shared/lib/supabase';
 import Field from '@/components/Field';
@@ -39,6 +39,10 @@ export default function LoginScreen() {
         {!!error && <Text style={styles.error}>{error}</Text>}
         <PrimaryButton label="Sign in" onPress={submit} busy={busy} disabled={!email || !password} />
         <PrimaryButton label="Create an account" secondary onPress={() => router.replace({ pathname: '/signup', params: redirect ? { redirect } : {} })} />
+        {/* Signed out, You isn't reachable: the design is changed from here. */}
+        <Pressable accessibilityRole="link" hitSlop={10} onPress={() => router.push('/appearance')} style={{ alignSelf: 'center' }}>
+          <Text style={styles.link}>Change design or colour</Text>
+        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -49,4 +53,5 @@ const styles = StyleSheet.create({
   title: { color: colors.foreground, fontSize: 28, fontWeight: '800', textAlign: 'center' },
   subtitle: { color: colors.muted, textAlign: 'center', marginTop: -8, lineHeight: 20 },
   error: { color: colors.danger, fontSize: 13 },
+  link: { color: colors.muted, fontSize: 13, textDecorationLine: 'underline' },
 });

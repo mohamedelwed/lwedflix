@@ -24,13 +24,14 @@ const AccountSettings = () => {
     setEmailBusy(true);
     setEmailMsg(null);
     try {
-      const { error } = await supabase.auth.updateUser({ email: next });
+      const { data, error } = await supabase.auth.updateUser({ email: next });
       if (error) throw error;
-      // Supabase sends a confirmation link; the address doesn't change
-      // until it's clicked, so don't claim success outright.
+      // Applies at once unless the Supabase project still requires
+      // confirming email changes, in which case say so rather than claim it.
+      const applied = data.user?.email?.toLowerCase() === next;
       setEmailMsg({
         ok: true,
-        text: 'Check your inbox — the change takes effect once you confirm it from the link we sent.',
+        text: applied ? 'Email updated.' : 'Almost there — Supabase is still set to confirm email changes, so open the link it sent to finish.',
       });
     } catch (err: any) {
       setEmailMsg({ ok: false, text: err?.message ?? 'Could not update your email.' });

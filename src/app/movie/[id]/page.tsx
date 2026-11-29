@@ -1,4 +1,5 @@
 import React from 'react';
+import MetroTitleHead from '@/components/metro/MetroTitleHead';
 import Link from 'next/link';
 import Image from 'next/image';
 import { getMovieDetails, getCollection } from '@/lib/tmdb';
@@ -40,8 +41,17 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="min-h-screen pb-20">
+      <MetroTitleHead
+        kind="movie"
+        title={movie.title}
+        backdropPath={movie.backdrop_path}
+        year={releaseYear}
+        length={runtime}
+        rating={movie.vote_average}
+        genres={movie.genres}
+      />
       {/* Backdrop Header */}
-      <div className="relative h-[50vh] w-full">
+      <div className="title-backdrop relative h-[50vh] w-full">
         <Image 
           src={getImageUrl(movie.backdrop_path)} 
           alt={movie.title}
@@ -52,7 +62,7 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
       </div>
 
-      <div className="container mx-auto px-6 -mt-40 relative z-20 space-y-8">
+      <div className="title-body container mx-auto px-6 -mt-40 relative z-20 space-y-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           {/* Left Column: Player and Details */}
           <div className="lg:col-span-2 space-y-8">
@@ -67,7 +77,7 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
             <div className="space-y-6">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-6">
-                  <h1 className="text-4xl md:text-5xl font-bold text-white">{movie.title}</h1>
+                  <h1 className="classic-only text-4xl md:text-5xl font-bold text-white">{movie.title}</h1>
                   <div className="flex items-center gap-3 flex-wrap">
                     <WatchlistButton
                       id={movie.id}
@@ -102,7 +112,7 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
                     </Link>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-4 text-sm font-medium text-muted">
+                <div className="classic-only flex flex-wrap gap-4 text-sm font-medium text-muted">
                   <div className="flex items-center space-x-1">
                     <Star className="text-yellow-500 fill-yellow-500" size={16} />
                     <span className="text-white">{movie.vote_average.toFixed(1)}</span>
@@ -118,7 +128,7 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="classic-only flex flex-wrap gap-2">
                 {movie.genres.map((genre: any) => (
                   <span key={genre.id} className="px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-white/80">
                     {genre.name}
@@ -220,6 +230,7 @@ export default async function MoviePage({ params }: { params: Promise<{ id: stri
                   title={rec.title}
                   posterPath={rec.poster_path}
                   rating={rec.vote_average}
+                  overview={rec.overview}
                   date={(rec.release_date || '').split('-')[0]}
                   type="movie"
                 />

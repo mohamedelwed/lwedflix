@@ -283,7 +283,7 @@ const TVPlayerContainer = ({ show }: TVPlayerContainerProps) => {
   const releaseYear = (show.first_air_date || '').split('-')[0];
 
   return (
-    <div className="container mx-auto px-6 -mt-40 relative z-20 space-y-8">
+    <div className="title-body container mx-auto px-6 -mt-40 relative z-20 space-y-8">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
         {/* Left Column: Player and Details */}
         <div className="lg:col-span-2 space-y-8">
@@ -322,7 +322,7 @@ const TVPlayerContainer = ({ show }: TVPlayerContainerProps) => {
           <div className="space-y-6">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-6">
-                <h1 className="text-4xl md:text-5xl font-bold text-white">{show.name}</h1>
+                <h1 className="classic-only text-4xl md:text-5xl font-bold text-white">{show.name}</h1>
                 <div className="flex items-center gap-3 flex-wrap">
                   <WatchlistButton
                     id={show.id}
@@ -372,7 +372,7 @@ const TVPlayerContainer = ({ show }: TVPlayerContainerProps) => {
                 </div>
               )}
 
-              <div className="flex flex-wrap gap-4 text-sm font-medium text-muted">
+              <div className="classic-only flex flex-wrap gap-4 text-sm font-medium text-muted">
                 <div className="flex items-center space-x-1">
                   <Star className="text-yellow-500 fill-yellow-500" size={16} />
                   <span className="text-white">{show.vote_average.toFixed(1)}</span>
@@ -387,7 +387,7 @@ const TVPlayerContainer = ({ show }: TVPlayerContainerProps) => {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="classic-only flex flex-wrap gap-2">
               {show.genres.map((genre: any) => (
                 <span key={genre.id} className="px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-white/80">
                   {genre.name}
@@ -609,6 +609,7 @@ const TVPlayerContainer = ({ show }: TVPlayerContainerProps) => {
                 title={rec.name}
                 posterPath={rec.poster_path}
                 rating={rec.vote_average}
+                overview={rec.overview}
                 date={(rec.first_air_date || '').split('-')[0]}
                 type="tv"
               />

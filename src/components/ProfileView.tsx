@@ -6,6 +6,7 @@ import { useAuth } from './AuthProvider';
 import ProfileHeader from './ProfileHeader';
 import ImageUploadField from './ImageUploadField';
 import AccountSettings from './AccountSettings';
+import AppearanceSettings from './appearance/AppearanceSettings';
 import PostComposer from './PostComposer';
 import PostFeed from './PostFeed';
 import SharedWatchlist from './SharedWatchlist';
@@ -322,7 +323,12 @@ const ProfileView = ({ username: routeUsername }: ProfileViewProps) => {
           }
         />
 
-        {isOwner && panel === 'settings' && <AccountSettings />}
+        {isOwner && panel === 'settings' && (
+          <div className="space-y-6">
+            <AppearanceSettings />
+            <AccountSettings />
+          </div>
+        )}
 
         {isOwner && panel === 'edit' && (
           <div className="p-6 rounded-3xl bg-white/[0.02] border border-white/5 space-y-6">

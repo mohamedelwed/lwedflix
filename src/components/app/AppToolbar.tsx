@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
+import MotionToggle from '@/components/MotionToggle';
 import { useAuth } from '@/components/AuthProvider';
 import NotificationBell from '@/components/NotificationBell';
 import HistoryButtons from '@/components/HistoryButtons';
@@ -95,6 +96,9 @@ const AppToolbar = () => {
           )
         )}
       </form>
+
+      {/* Animations on/off, beside search. */}
+      <MotionToggle className="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/[0.08] hover:bg-white/[0.09] [-webkit-app-region:no-drag]" />
 
       <div className="ml-auto flex items-center gap-3 [-webkit-app-region:no-drag]">
         {user && <NotificationBell />}

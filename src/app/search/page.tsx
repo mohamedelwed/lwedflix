@@ -18,11 +18,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <div className="pt-32 pb-20 min-h-screen">
       <div className="container mx-auto px-6 space-y-10">
         <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center text-accent">
+          <div className="page-icon w-12 h-12 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center text-accent">
             <SearchIcon size={24} />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight">Search Results</h1>
+            <h1 className="page-title text-3xl font-bold text-white tracking-tight">Search Results</h1>
             <p className="text-muted text-sm">Showing results for "{query}"</p>
           </div>
         </div>
@@ -38,6 +38,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 title={item.title || item.name}
                 posterPath={item.poster_path}
                 rating={item.vote_average}
+                overview={item.overview}
                 date={item.release_date || item.first_air_date || ''}
                 type={item.media_type}
               />

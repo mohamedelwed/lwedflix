@@ -4,7 +4,9 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Redirect, router, Stack } from 'expo-router';
 import * as Application from 'expo-application';
-import { Bell, Bookmark, Download, EyeOff, History, LogOut, MapIcon, MessageCircle, Popcorn, Rss, Users } from 'lucide-react-native';
+import { Bell, Bookmark, Download, EyeOff, History, LogOut, MapIcon, MessageCircle, Palette, Popcorn, Rss, Users } from 'lucide-react-native';
+import { THEMES } from '@shared/lib/appearance';
+import { appearance } from '@/lib/appearance';
 import { getMyProfile } from '@shared/lib/profile';
 import { getIncognito, setIncognito } from '@shared/lib/presence';
 import ListRow from '@/components/ListRow';
@@ -55,6 +57,14 @@ export default function MeScreen() {
         <ListRow icon={MessageCircle} label="Messages" badge={badges.messages} onPress={() => router.push('/messages')} />
         <ListRow icon={Bell} label="Notifications" badge={badges.notifications} onPress={() => router.push('/notifications')} />
         <ListRow icon={MapIcon} label="Movie Map" detail="35,000 films on one map" onPress={() => router.push('/map')} />
+      </View>
+      <View style={styles.group}>
+        <ListRow
+          icon={Palette}
+          label="Appearance"
+          detail={THEMES.find((t) => t.id === appearance.theme)?.name}
+          onPress={() => router.push('/appearance')}
+        />
       </View>
       <View style={[styles.group, styles.switchRow]}>
         <View style={styles.switchIcon}>

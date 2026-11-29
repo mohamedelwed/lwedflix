@@ -72,11 +72,11 @@ export default function HistoryPage() {
       <div className="container mx-auto px-6 space-y-12">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 bg-accent/20 border border-accent/20 rounded-2xl flex items-center justify-center text-accent">
+            <div className="page-icon w-12 h-12 bg-accent/20 border border-accent/20 rounded-2xl flex items-center justify-center text-accent">
               <History size={24} />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-white tracking-tight">Viewing History</h1>
+              <h1 className="page-title text-3xl font-bold text-white tracking-tight">Viewing History</h1>
               <p className="text-muted text-sm">{items.length} titles watched</p>
             </div>
           </div>

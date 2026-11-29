@@ -60,7 +60,7 @@ function SignupForm() {
     setLoading(true);
     setError(null);
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -74,12 +74,23 @@ function SignupForm() {
     if (error) {
       setError(error.message);
       setLoading(false);
-    } else {
-      // Carry the invite destination through so an invited user lands back
-      // on the invite after signing in.
-      router.push(redirectTo === '/' ? '/login' : `/login?redirect=${encodeURIComponent(redirectTo)}`);
-      router.refresh();
+      return;
     }
+
+    // No email confirmation: the account works at once
+    // (supabase/migrations/0022_no_email_confirmation.sql). Sign-up usually
+    // returns the session; if the project still holds it back, sign in.
+    if (!data.session) {
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      if (signInError) {
+        setError(signInError.message);
+        setLoading(false);
+        return;
+      }
+    }
+    // Straight on to where they were going (an invite, say).
+    router.push(redirectTo);
+    router.refresh();
   };
 
   return (

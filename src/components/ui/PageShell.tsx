@@ -49,11 +49,11 @@ const PageShell = ({
     <div className={`container mx-auto px-6 space-y-8 ${WIDTHS[width]}`}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
-          <div className="w-12 h-12 bg-accent/20 border border-accent/20 rounded-2xl flex items-center justify-center text-accent shrink-0">
+          <div className="page-icon w-12 h-12 bg-accent/20 border border-accent/20 rounded-2xl flex items-center justify-center text-accent shrink-0">
             <Icon size={24} />
           </div>
           <div className="min-w-0">
-            <h1 className="text-3xl font-bold text-white tracking-tight truncate">{title}</h1>
+            <h1 className="page-title text-3xl font-bold text-white tracking-tight truncate">{title}</h1>
             {subtitle && <p className="text-muted text-sm">{subtitle}</p>}
           </div>
         </div>

@@ -1,7 +1,7 @@
 {
   "name": "lwedflix",
   "productName": "Lwedflix",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Movies, shows and anime, with watch parties",
   "author": "Mohamed Elwed",
   "homepage": "https://github.com/mohamedelwed/lwedflix",
@@ -128,7 +128,8 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Lwedflix",
-      "artifactName": "Lwedflix-Setup-${version}.${ext}"
+      "artifactName": "Lwedflix-Setup-${version}.${ext}",
+      "include": "build/installer.nsh"
     },
     "linux": {
       "icon": "build/icon.png",

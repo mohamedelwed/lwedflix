@@ -20,6 +20,7 @@ import {
   User,
   LogOut,
   ChevronsUpDown,
+  Settings,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
@@ -75,6 +76,7 @@ const AppSidebar = () => {
         { label: 'History', href: '/history', icon: History },
         ...(canDownload ? [{ label: 'Downloads', href: '/downloads', icon: Download, match: /^\/downloads\//, badge: downloading }] : []),
         ...(isAdmin ? [{ label: 'Moderation', href: '/admin', icon: ShieldCheck }] : []),
+        { label: 'Settings', href: '/settings', icon: Settings },
       ],
     },
   ];

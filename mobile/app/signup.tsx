@@ -44,12 +44,24 @@ export default function SignupScreen() {
   const submit = async () => {
     setBusy(true);
     setError(null);
-    const { error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim(), username } } });
+    const address = email.trim();
+    const { data, error } = await supabase.auth.signUp({ email: address, password, options: { data: { display_name: name.trim(), username } } });
+    if (error) {
+      setBusy(false);
+      return setError(error.message);
+    }
+    // No email confirmation (supabase/migrations/0022_no_email_confirmation.sql):
+    // signed in straight away, or right after if sign-up held the session back.
+    if (!data.session) {
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: address, password });
+      if (signInError) {
+        setBusy(false);
+        return setError(signInError.message);
+      }
+    }
     setBusy(false);
-    if (error) return setError(error.message);
-    dialog('Check your email', 'Confirm your address from the email we sent, then sign in.', [
-      { text: 'OK', onPress: () => router.replace({ pathname: '/login', params: redirect ? { redirect } : {} }) },
-    ]);
+    if (redirect && redirect.startsWith('/')) router.replace(redirect as never);
+    else router.replace('/');
   };
 
   const hint =

@@ -1,4 +1,5 @@
 import React, { Suspense } from 'react';
+import MetroTitleHead from '@/components/metro/MetroTitleHead';
 import Image from 'next/image';
 import { getTVDetails } from '@/lib/tmdb';
 import { getImageUrl } from '@/lib/imageUrl';
@@ -10,8 +11,17 @@ export default async function TVPage({ params }: { params: Promise<{ id: string 
 
   return (
     <div className="min-h-screen pb-20">
+      <MetroTitleHead
+        kind="tv"
+        title={show.name}
+        backdropPath={show.backdrop_path}
+        year={(show.first_air_date || '').split('-')[0]}
+        length={`${show.number_of_seasons} ${show.number_of_seasons === 1 ? 'season' : 'seasons'}`}
+        rating={show.vote_average}
+        genres={show.genres}
+      />
       {/* Backdrop Header */}
-      <div className="relative h-[50vh] w-full">
+      <div className="title-backdrop relative h-[50vh] w-full">
         <Image 
           src={getImageUrl(show.backdrop_path)} 
           alt={show.name}

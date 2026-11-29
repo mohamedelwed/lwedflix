@@ -114,7 +114,7 @@ export default function MovieMap({ initialFilmId }: { initialFilmId: number | nu
   const panelOpen = data !== null && selected !== null;
 
   return (
-    <div className="fixed bottom-0 left-[232px] right-0 top-14 overflow-hidden bg-[radial-gradient(ellipse_at_center,#141210_0%,#0a0a0a_70%)]">
+    <div className="app-stage fixed bottom-0 left-[232px] right-0 top-14 overflow-hidden bg-[radial-gradient(ellipse_at_center,#141210_0%,#0a0a0a_70%)]">
       {data ? (
         <MapCanvas
           ref={map}

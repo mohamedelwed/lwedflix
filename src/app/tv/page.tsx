@@ -31,7 +31,7 @@ export default async function TVListPage({
     <div className="min-h-screen pt-24 pb-20">
       <div className="container mx-auto px-6">
         <div className="mb-12">
-          <h1 className="text-4xl font-bold text-white mb-2">TV Shows</h1>
+          <h1 className="page-title text-4xl font-bold text-white mb-2">TV Shows</h1>
           <p className="text-muted">Discover the latest and greatest television series</p>
         </div>
 

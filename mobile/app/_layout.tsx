@@ -6,6 +6,15 @@ import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SystemUI from 'expo-system-ui';
+import * as SplashScreen from 'expo-splash-screen';
+import { useFonts } from 'expo-font';
+import { InterTight_300Light } from '@expo-google-fonts/inter-tight/300Light';
+import { InterTight_400Regular } from '@expo-google-fonts/inter-tight/400Regular';
+import { InterTight_600SemiBold } from '@expo-google-fonts/inter-tight/600SemiBold';
+import { Doto_700Bold } from '@expo-google-fonts/doto/700Bold';
+import { Doto_900Black } from '@expo-google-fonts/doto/900Black';
+import BootIntro from '@/components/BootIntro';
+import FirstRunAppearance from '@/components/FirstRunAppearance';
 import { AuthProvider } from '@/lib/auth';
 import { WatchlistProvider } from '@/lib/watchlist';
 import EpisodeResolver from '@/downloads/EpisodeResolver';
@@ -16,12 +25,22 @@ import { resumeDownloads } from '@/downloads/engine';
 import { startBackgroundDownloads } from '@/downloads/background';
 import { colors } from '@/theme';
 
+// Held until the fonts are in, so the intro's dot-matrix type is right
+// from its first frame.
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+
 const theme = {
   ...DarkTheme,
   colors: { ...DarkTheme.colors, background: colors.background, card: colors.background, primary: colors.accent, border: colors.border, text: colors.foreground },
 };
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({ InterTight_300Light, InterTight_400Regular, InterTight_600SemiBold, Doto_700Bold, Doto_900Black });
+  const ready = fontsLoaded || Boolean(fontError);
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.background);
     startMovieProgressSync();
@@ -55,9 +74,12 @@ export default function RootLayout() {
               <Stack.Screen name="login" options={{ title: 'Sign in', presentation: 'modal' }} />
               <Stack.Screen name="signup" options={{ title: 'Create account', presentation: 'modal' }} />
               <Stack.Screen name="download-settings" options={{ title: 'Download settings' }} />
+              <Stack.Screen name="appearance" options={{ title: 'Appearance' }} />
             </Stack>
             <EpisodeResolver />
             <DialogHost />
+            <FirstRunAppearance />
+            {ready && <BootIntro />}
           </ThemeProvider>
           </WatchlistProvider>
         </AuthProvider>

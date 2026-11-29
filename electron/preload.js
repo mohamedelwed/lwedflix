@@ -46,6 +46,22 @@ if (window !== window.top) {
     onChange: subscribe('downloads:changed'),
   });
 
+  // Design and accent colour (src/lib/appearanceDom.ts): what main has
+  // saved, for the first paint, and saving changes so the next launch's
+  // intro matches. The phone and TV shells run this file with a `process`
+  // that has no argv: there it's simply null.
+  const appearanceArg = (process.argv || []).find((arg) => arg.startsWith('--lwedflix-appearance='));
+  let initialAppearance = null;
+  try {
+    initialAppearance = appearanceArg ? JSON.parse(appearanceArg.slice('--lwedflix-appearance='.length)) : null;
+  } catch {
+    initialAppearance = null;
+  }
+  contextBridge.exposeInMainWorld('lwedflixAppearance', {
+    initial: initialAppearance,
+    save: (appearance) => ipcRenderer.send('appearance:save', appearance),
+  });
+
   // On Windows a stream can go to ODM instead (src/lib/odmBridge.ts).
   if (process.platform === 'win32') {
     contextBridge.exposeInMainWorld('lwedflixOdm', {

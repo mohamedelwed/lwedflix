@@ -1,6 +1,6 @@
 {
   "name": "lwedflix-mobile",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "main": "index.js",
   "dependencies": {
     "@expo-google-fonts/doto": "^0.4.1",

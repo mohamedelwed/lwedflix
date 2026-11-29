@@ -64,6 +64,12 @@ export default function RootLayout() {
                 headerShadowVisible: false,
                 contentStyle: { backgroundColor: colors.background },
                 headerBackButtonDisplayMode: 'minimal',
+                // iOS 26 lets a swipe anywhere on a screen go back. Here that
+                // takes over every sideways drag: a server's slider captcha
+                // in the player (the drag is cancelled and it snaps back),
+                // the player's own seek swipes, and the scrolling rows. Back
+                // stays a swipe from the left edge, as before iOS 26.
+                fullScreenGestureEnabled: false,
               }}
             >
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download Lwedflix</title>
-<meta name="description" content="Download the Lwedflix desktop app for macOS, Windows or Linux.">
+<meta name="description" content="Download Lwedflix for macOS, Windows, Linux, Android, Android TV and iPhone.">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111'/%3E%3Cpath d='M22 12h9v32h14v8H22z' fill='%23ff9900'/%3E%3C/svg%3E">
 <!--
@@ -13,7 +13,9 @@
   download starts when they click, never on its own. Host it with GitHub
   Pages (Settings → Pages → Deploy from a branch → main, /docs).
 
-  Asset names come from package.json (electron-builder's "build"): keep the
+  Asset names come from package.json (electron-builder's "build") for the
+  desktop, .github/workflows/mobile.yml for the phones (Lwedflix-Android-*.apk,
+  Lwedflix-iOS-*.ipa) and android.yml for TVs (Lwedflix-TV-*.apk): keep the
   patterns in PLATFORMS in step if those change.
 -->
 <style>
@@ -139,7 +141,7 @@
   </figure>
 
   <section class="card" aria-live="polite">
-    <p class="status" id="status">Finding the right download for your computer…</p>
+    <p class="status" id="status">Finding the right download for your device…</p>
     <a class="primary" id="primary" href="#" aria-disabled="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m0 0-5-5m5 5 5-5M4 20h16"/></svg>
       <span id="primary-label">Download</span>
@@ -203,6 +205,31 @@
         'Double-click it to start. On Ubuntu 24.04 or later, use the .deb instead — it installs the permission profile Ubuntu requires.',
       ],
     },
+    android: {
+      name: 'Android', detail: 'Phones and tablets (.apk)',
+      // Releases before 1.6 named it Lwedflix-<version>.apk.
+      match: (f) => /\.apk$/i.test(f) && !/-TV-/i.test(f),
+      steps: [
+        'Open the downloaded <code>.apk</code>. If Android asks, allow your browser to <strong>install unknown apps</strong>.',
+        'Tap <strong>Install</strong>. Later versions install over it, and the app tells you when one is out.',
+      ],
+    },
+    'android-tv': {
+      name: 'Android TV', detail: 'Google TV, Android TV, Fire TV (.apk)',
+      match: (f) => /-TV-.*\.apk$/i.test(f),
+      steps: [
+        'On the TV, allow installs from unknown sources for the app you\'ll install with (Settings → Privacy / Security → Unknown sources).',
+        'Get the APK onto the TV — the <strong>Send Files to TV</strong> app, a USB stick, or <code>adb install Lwedflix-TV-*.apk</code> — and open it.',
+      ],
+    },
+    ios: {
+      name: 'iPhone', detail: 'iPhone and iPad (.ipa, sideload)',
+      match: (f) => /\.ipa$/i.test(f),
+      steps: [
+        'Install <strong>AltStore</strong> or <strong>Sideloadly</strong> — Lwedflix isn\'t on the App Store, so it\'s installed with your own Apple ID.',
+        'Open the downloaded <code>.ipa</code> with it. Free Apple IDs need it refreshed every 7 days, which AltStore does by itself.',
+      ],
+    },
   };
   PLATFORMS['mac-x64'].steps = PLATFORMS['mac-arm64'].steps;
 
@@ -231,10 +258,11 @@
 
   async function detect() {
     const ua = navigator.userAgent;
+    // Fire TV says AFT…; Google TV / Android TV say TV, GoogleTV or the brand.
+    if (/Android/i.test(ua) && /\bTV\b|GoogleTV|Android TV|AFT[A-Z]|BRAVIA|SmartTV|SMART-TV/i.test(ua)) return { key: 'android-tv' };
+    if (/Android/i.test(ua)) return { key: 'android' };
     // iPadOS asks for desktop sites as "Macintosh", but has a touch screen.
-    if (/Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) {
-      return { key: null, mobile: true };
-    }
+    if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return { key: 'ios' };
     if (/Windows/i.test(ua)) return { key: 'windows' };
     if (/Macintosh|Mac OS X/i.test(ua)) {
       const arm = await appleSilicon();
@@ -306,13 +334,8 @@
 
     // Goes into innerHTML below, so keep it to version characters.
     const version = String(release.tag_name).replace(/^v/, '').replace(/[^\w.-]/g, '');
-    if (found.mobile) {
-      status.innerHTML = 'Lwedflix is a desktop app — open this page on a <strong>Mac, Windows or Linux</strong> computer.';
-      $('primary-label').textContent = `Lwedflix ${version}`;
-      return;
-    }
     if (!found.key) {
-      status.textContent = "We couldn't tell which computer this is — pick your download below.";
+      status.textContent = "We couldn't tell which device this is — pick your download below.";
       return;
     }
 
@@ -332,7 +355,7 @@
         : '');
     showSteps(found.key);
     // Nothing downloads until the button is clicked.
-    status.innerHTML = `Recommended for your computer: <strong>${label(found.key)}</strong>`;
+    status.innerHTML = `Recommended for this device: <strong>${label(found.key)}</strong>`;
   }
 
   main();

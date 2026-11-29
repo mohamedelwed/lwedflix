@@ -1,12 +1,13 @@
 import React from 'react';
-import { Linking, Pressable, StyleSheet, Text } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import Constants from 'expo-constants';
 import * as Application from 'expo-application';
 import { Download } from 'lucide-react-native';
 import { useAsync } from '@/lib/useAsync';
+import { pickUpdateAsset } from '@/lib/updateAsset';
 import { colors, radius, space } from '@/theme';
 
-const REPO = (Constants.expoConfig?.extra as { releasesRepo?: string } | undefined)?.releasesRepo ?? 'maysalim-sudo/lwedflix';
+const REPO = (Constants.expoConfig?.extra as { releasesRepo?: string } | undefined)?.releasesRepo ?? 'mohamedelwed/lwedflix';
 
 const newer = (a: string, b: string) => {
   const pa = a.split('.').map(Number);
@@ -16,8 +17,10 @@ const newer = (a: string, b: string) => {
 };
 
 /**
- * "A new version is out" — the APK doesn't update itself, so this links to
- * the latest GitHub release.
+ * "A new version is out". The phone apps don't update themselves, so this
+ * links to this platform's file in the latest GitHub release: the Android
+ * APK (never the TV one), or on iPhone the release page, since an IPA has to
+ * be sideloaded from a computer or AltStore.
  */
 export default function UpdateBanner() {
   const { data } = useAsync('latest-release', async () => {
@@ -29,11 +32,14 @@ export default function UpdateBanner() {
   if (!data || !current) return null;
   const latest = data.tag_name.replace(/^v/, '');
   if (!newer(latest, current)) return null;
-  const apk = data.assets?.find((a) => a.name.endsWith('.apk'));
+  const asset = pickUpdateAsset(data.assets ?? [], Platform.OS);
+  // Only show it once this platform's build is in the release.
+  if (!asset) return null;
+  const url = Platform.OS === 'android' ? asset.browser_download_url : data.html_url;
   return (
-    <Pressable style={styles.banner} onPress={() => void Linking.openURL(apk?.browser_download_url ?? data.html_url)}>
+    <Pressable style={styles.banner} onPress={() => void Linking.openURL(url)}>
       <Download size={16} color="#000" />
-      <Text style={styles.text}>Lwedflix {latest} is out — tap to download</Text>
+      <Text style={styles.text}>Lwedflix {latest} is out — tap to {Platform.OS === 'android' ? 'download' : 'see how to update'}</Text>
     </Pressable>
   );
 }

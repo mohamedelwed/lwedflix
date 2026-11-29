@@ -1,5 +1,6 @@
-# Builds every installer on its own OS and publishes them as one GitHub
-# release, which the app's updater and the download page read. The same
+# Builds Lwedflix for every supported OS (macOS arm64 + Intel, Windows x64,
+# Linux .deb + AppImage, Android phones, Android TV / Google TV / Fire TV,
+# and iPhone / iPad) and publishes them as one GitHub release, which the app's updater and the download page read. The same
 # flow as `npm run release`, without needing three computers:
 #
 #   1. bump "version" in package.json and push
@@ -9,6 +10,11 @@
 # (in parallel they would each create their own), and it's only published
 # once every platform's update file is there — the updater never sees a
 # half-finished release.
+#
+# The phone apps (mobile.yml: Android APK, unsigned iPhone IPA) and the
+# Google TV / Android TV app (android.yml) are built into the same draft.
+# The desktop update files and both APKs must be there before it's
+# published; a missing IPA only warns, since iPhone builds are new.
 #
 # Needs these repository secrets (Settings → Secrets and variables → Actions):
 # TMDB_ACCESS_TOKEN, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -46,7 +52,25 @@ jobs:
             fi
             echo "Reusing the existing draft $tag."
           else
-            gh release create "$tag" --draft --title "Lwedflix $version" --generate-notes --target "$GITHUB_SHA"
+            # Which file is for which device, above GitHub's generated changelog.
+            cat > "$RUNNER_TEMP/notes.md" <<EOF
+          ## Downloads
+
+          | Device | File |
+          | --- | --- |
+          | macOS (Apple Silicon) | \`Lwedflix-$version-arm64.dmg\` |
+          | macOS (Intel) | \`Lwedflix-$version.dmg\` |
+          | Windows 10 / 11 (64-bit) | \`Lwedflix-Setup-$version.exe\` |
+          | Linux: Ubuntu / Debian | \`lwedflix_${version}_amd64.deb\` |
+          | Linux: any distro | \`Lwedflix-$version.AppImage\` |
+          | Android phones and tablets | \`Lwedflix-Android-$version.apk\` |
+          | Google TV, Android TV, Fire TV | \`Lwedflix-TV-$version.apk\` |
+          | iPhone and iPad (sideload with AltStore or Sideloadly) | \`Lwedflix-iOS-$version.ipa\` |
+
+          Or let the download page pick for you: https://mohamedelwed.github.io/lwedflix/
+          EOF
+            gh release create "$tag" --draft --title "Lwedflix $version · macOS · Windows · Linux · Android · Android TV · iPhone" \
+              --notes-file "$RUNNER_TEMP/notes.md" --generate-notes --target "$GITHUB_SHA"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
@@ -96,20 +120,42 @@ jobs:
             sleep $((attempt * 30))
           done
 
+  # The phone apps (mobile/), into the same draft.
+  mobile:
+    needs: draft
+    uses: ./.github/workflows/mobile.yml
+    with:
+      release-tag: v${{ needs.draft.outputs.version }}
+    secrets: inherit
+
+  # The Google TV / Android TV app (android/), into the same draft.
+  android-tv:
+    needs: draft
+    uses: ./.github/workflows/android.yml
+    with:
+      release-tag: v${{ needs.draft.outputs.version }}
+    secrets: inherit
+
   publish:
-    needs: [draft, build]
+    needs: [draft, build, mobile, android-tv]
+    # Runs even when a mobile job failed: the file check below decides.
+    if: ${{ !cancelled() && needs.draft.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ needs.draft.outputs.version }}
+          VERSION: ${{ needs.draft.outputs.version }}
         run: |
           assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
           echo "$assets"
-          for manifest in latest.yml latest-mac.yml latest-linux.yml; do
-            if ! grep -qx "$manifest" <<< "$assets"; then
-              echo "::error::$manifest is missing from $TAG; leaving it as a draft."
+          for file in latest.yml latest-mac.yml latest-linux.yml "Lwedflix-Android-$VERSION.apk" "Lwedflix-TV-$VERSION.apk"; do
+            if ! grep -qx "$file" <<< "$assets"; then
+              echo "::error::$file is missing from $TAG; leaving it as a draft."
               exit 1
             fi
           done
+          if ! grep -qx "Lwedflix-iOS-$VERSION.ipa" <<< "$assets"; then
+            echo "::warning::Lwedflix-iOS-$VERSION.ipa is missing from $TAG; publishing without the iPhone app."
+          fi
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

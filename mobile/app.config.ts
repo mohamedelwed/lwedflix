@@ -60,7 +60,7 @@ const config: ExpoConfig = {
     supabaseAnonKey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     tmdbBaseUrl: env.NEXT_PUBLIC_TMDB_BASE_URL || 'https://api.themoviedb.org/3',
     tmdbAccessToken: env.TMDB_ACCESS_TOKEN,
-    releasesRepo: 'maysalim-sudo/lwedflix',
+    releasesRepo: 'mohamedelwed/lwedflix',
   },
 };
 

@@ -78,8 +78,10 @@ Expo Go can't run it (it needs native modules); use the dev build above.
 ## Building an APK
 
 CI does it: **Actions → Mobile** runs on every change to the app and keeps the
-APK as an artifact; run it by hand with a release tag to attach the APK to
-that release. Locally:
+APK (`Lwedflix-Android-<version>.apk`) and an unsigned iPhone build
+(`Lwedflix-iOS-<version>.ipa`) as artifacts. **Actions → Release** runs it too
+and attaches both to the release, next to the desktop installers and the TV
+APK; the download page offers them. Locally:
 
 ```sh
 npx expo prebuild -p android
@@ -102,13 +104,17 @@ Repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
 `LWEDFLIX_KEYSTORE` (the path), `LWEDFLIX_KEYSTORE_PASSWORD`,
 `LWEDFLIX_KEY_ALIAS` and `LWEDFLIX_KEY_PASSWORD` before `assembleRelease`.
 
-The app doesn't update itself; the profile screen says when a newer APK is
-on GitHub Releases and links to it.
+The app doesn't update itself; the profile screen says when a newer version
+is on GitHub Releases and links to this platform's file (never the TV APK;
+see `lib/updateAsset.ts`).
 
 ## iPhone
 
-The same code builds for iOS (`npx expo run:ios` on a Mac). Distribution
-needs an Apple developer account. Downloads on iPhone rely on the frames'
+The same code builds for iOS (`npx expo run:ios` on a Mac). CI builds an
+unsigned IPA for sideloading (AltStore, Sideloadly sign it with the user's own
+Apple ID); TestFlight or the App Store need an Apple developer account. Not on
+iPhone: background downloads with a notification, ad blocking in the player,
+and brightness/volume swipes, which are Android native code. Downloads on iPhone rely on the frames'
 own requests (the shim hooks `fetch`, `XMLHttpRequest` and `<video src>`),
 which is how Android works too; it hasn't been tried on an iPhone yet.
 

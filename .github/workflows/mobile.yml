@@ -1,11 +1,17 @@
-# Builds the phone app (mobile/) for Android: tests, typecheck, then a
-# release APK, kept as a workflow artifact — and attached to the release
-# when run with a tag (Actions → Mobile → Run workflow → release tag).
+# Builds the phone app (mobile/) for Android and iPhone: tests and typecheck,
+# then a release APK (Lwedflix-Android-<version>.apk) and an unsigned IPA
+# (Lwedflix-iOS-<version>.ipa), kept as workflow artifacts. The Release
+# workflow calls this to attach both to the release, next to the desktop
+# installers; run it by hand with a tag to attach them to an existing one.
+#
+# The IPA is unsigned: Apple only installs signed apps, so it's for
+# sideloading (AltStore, Sideloadly), which signs it with the user's own
+# Apple ID. A TestFlight / App Store build needs an Apple developer account.
 #
 # Secrets: the same TMDB_ACCESS_TOKEN, NEXT_PUBLIC_SUPABASE_URL and
 # NEXT_PUBLIC_SUPABASE_ANON_KEY as the desktop release (they end up inside
-# the app, as with the desktop installers). To sign with your own key, so
-# updates install over the old app: ANDROID_KEYSTORE_BASE64,
+# the app, as with the desktop installers). To sign the APK with your own
+# key, so updates install over the old app: ANDROID_KEYSTORE_BASE64,
 # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD (see
 # mobile/README.md). Without them the APK is signed with a debug key.
 name: Mobile
@@ -20,15 +26,28 @@ on:
       - 'electron/hls.js'
       - 'electron/mp4.js'
       - 'electron/streams.js'
+      - 'electron/adblock.js'
       - '.github/workflows/mobile.yml'
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: 'Attach the APK to this release (e.g. v1.5.0); leave empty to skip'
+      release-tag:
+        description: 'Attach the APK and IPA to this release (e.g. v1.5.0); leave empty to skip'
         required: false
+  workflow_call:
+    inputs:
+      release-tag:
+        description: Release to attach the APK and IPA to
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: write
+
+env:
+  TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
+  NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
 jobs:
   android:
@@ -51,10 +70,6 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - name: Generate the Android project
-        env:
-          TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: npx expo prebuild -p android --no-install
       - name: Signing key
         env:
@@ -63,27 +78,70 @@ jobs:
           if [ -n "$KEYSTORE" ]; then
             echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/lwedflix.jks"
             echo "LWEDFLIX_KEYSTORE=$RUNNER_TEMP/lwedflix.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: this APK is signed with a debug key, so it won't install over a previous build."
           fi
       - name: Build the APK
         working-directory: mobile/android
         env:
-          TMDB_ACCESS_TOKEN: ${{ secrets.TMDB_ACCESS_TOKEN }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           LWEDFLIX_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           LWEDFLIX_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           LWEDFLIX_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           ./gradlew assembleRelease --no-daemon
           version=$(node -p "require('../package.json').version")
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Lwedflix-$version.apk"
-          echo "APK=$RUNNER_TEMP/Lwedflix-$version.apk" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Lwedflix-Android-$version.apk"
+          echo "APK=$RUNNER_TEMP/Lwedflix-Android-$version.apk" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
           name: lwedflix-android
           path: ${{ env.APK }}
       - name: Attach to the release
-        if: ${{ inputs.release_tag != '' }}
+        if: ${{ inputs.release-tag != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ inputs.release_tag }}" "$APK" --clobber
+        run: gh release upload "${{ inputs.release-tag }}" "$APK" --clobber --repo "$GITHUB_REPOSITORY"
+
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --legacy-peer-deps
+      - name: Generate the iOS project
+        run: npx expo prebuild -p ios --no-install
+      - name: Install pods
+        working-directory: mobile/ios
+        run: pod install
+      # No signing: the IPA is re-signed by whatever sideloads it.
+      - name: Build the app
+        working-directory: mobile/ios
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -workspace Lwedflix.xcworkspace -scheme Lwedflix -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -n 200
+      - name: Package the IPA
+        run: |
+          version=$(node -p "require('./package.json').version")
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R ios/build/Build/Products/Release-iphoneos/Lwedflix.app "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/Lwedflix-iOS-$version.ipa" Payload)
+          echo "IPA=$RUNNER_TEMP/Lwedflix-iOS-$version.ipa" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lwedflix-ios
+          path: ${{ env.IPA }}
+      - name: Attach to the release
+        if: ${{ inputs.release-tag != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ inputs.release-tag }}" "$IPA" --clobber --repo "$GITHUB_REPOSITORY"
